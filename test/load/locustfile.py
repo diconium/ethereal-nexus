@@ -1,9 +1,11 @@
+import os
 from locust import HttpUser, task
 from low_load_shape import LowLoadShape
 
 class APIEnvironmentComponents(HttpUser):
     def on_start(self):
-        self.client.headers = {'Authorization': 'apikey ***REMOVED***'}
+        key = f"apikey {os.environ["AUTH_API_KEY"]}"
+        self.client.headers = {'Authorization': key}
 
     @task
     def hello_world(self):

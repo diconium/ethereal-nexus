@@ -3,6 +3,7 @@ import tar from 'tar-stream';
 import gunzip from 'gunzip-maybe';
 import { Buffer } from 'buffer';
 import { PassThrough } from 'stream';
+import { buffer as readBuffer } from 'node:stream/consumers';
 import { pipeline } from 'stream/promises';
 import { authenticatedWithApiKeyUser, HttpStatus } from '@/app/api/utils';
 import {
@@ -48,18 +49,13 @@ export const POST = async (request) => {
 
     const extract = tar.extract();
     extract.on('entry', (header, stream, next) => {
-      const chunks: Uint8Array[] = [];
-      stream.on('data', (chunk) => {
-        chunks.push(chunk);
-      });
-
-      stream.on('end', () => {
-        const fileContent = Buffer.concat(chunks);
-        filesMap.set(header.name, fileContent.toString());
-        next();
-      });
-
-      stream.resume();
+      readBuffer(stream).then(
+        (fileContent) => {
+          filesMap.set(header.name, fileContent.toString());
+          next();
+        },
+        next,
+      );
     });
 
     // Use pipeline to handle the streams: buffer -> gunzip -> tar extract

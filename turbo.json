@@ -9,7 +9,8 @@
         ".next/**",
         "!.next/cache/**",
         ".astro/**",
-        ".dist/**"
+        "dist/**",
+        "build/**"
       ]
     },
     "publish": {

@@ -20,6 +20,11 @@ To develop locally:
    ```
    git checkout -b feature/MY_BRANCH_NAME origin/main
    ```
+1. Select the project's Node.js version:
+   ```
+   nvm install
+   nvm use
+   ```
 1. Enable pnpm:
    ```
    corepack enable pnpm

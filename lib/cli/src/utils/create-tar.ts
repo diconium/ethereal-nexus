@@ -8,15 +8,15 @@ export function createTar(folder: string, excludeList: string[]) {
       gzip: true,
       file: `${folder}/ethereal_nexus.tar.gz`,
       filter: (path) => {
+        const relativePath = path.replace(/^\.\//, '')
         for (const exclude of excludeList) {
-          if (minimatch(path, exclude)) {
+          if (minimatch(path, exclude) || minimatch(relativePath, exclude)) {
             return false
           }
         }
         return true
       },
       cwd: `${folder}/`,
-      sync: true,
     },
     ['.']
   )

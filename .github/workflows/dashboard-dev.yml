@@ -44,7 +44,10 @@ jobs:
       - name: Install Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .node-version
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
 
       - name: Azure Login
         uses: azure/login@v1
@@ -72,7 +75,6 @@ jobs:
           printf '%s\n' "$NEXT_AUTH_SECRET" >> .env
           printf '%s\n' "$DRIZZLE_DATABASE_URL" >> .env
           unset NEXT_AUTH_SECRET DRIZZLE_DATABASE_URL
-          corepack enable && corepack prepare pnpm@10.29.2 --activate
           pnpm i --frozen-lockfile
           pnpm --filter "@ethereal-nexus/dashboard" run db:migrate
           sed -i '/^DRIZZLE_DATABASE_URL/d' .env

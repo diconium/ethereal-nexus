@@ -18,6 +18,23 @@ jobs:
     runs-on: ubuntu-latest
     environment: playground
     steps:
+      - name: Load deployment configuration
+        env:
+          DASHBOARD_DEV_RESOURCE_GROUP: ${{ vars.DASHBOARD_DEV_RESOURCE_GROUP }}
+          DASHBOARD_DEV_CONTAINER_APP: ${{ vars.DASHBOARD_DEV_CONTAINER_APP }}
+          DASHBOARD_DEV_CONTAINER_NAME: ${{ vars.DASHBOARD_DEV_CONTAINER_NAME }}
+          DASHBOARD_DEV_IMAGE: ${{ vars.DASHBOARD_DEV_IMAGE }}
+        run: |
+          : "${DASHBOARD_DEV_RESOURCE_GROUP:?Set DASHBOARD_DEV_RESOURCE_GROUP}"
+          : "${DASHBOARD_DEV_CONTAINER_APP:?Set DASHBOARD_DEV_CONTAINER_APP}"
+          : "${DASHBOARD_DEV_CONTAINER_NAME:?Set DASHBOARD_DEV_CONTAINER_NAME}"
+          : "${DASHBOARD_DEV_IMAGE:?Set DASHBOARD_DEV_IMAGE}"
+          printf '%s=%s\n' \
+            DASHBOARD_DEV_RESOURCE_GROUP "$DASHBOARD_DEV_RESOURCE_GROUP" \
+            DASHBOARD_DEV_CONTAINER_APP "$DASHBOARD_DEV_CONTAINER_APP" \
+            DASHBOARD_DEV_CONTAINER_NAME "$DASHBOARD_DEV_CONTAINER_NAME" \
+            DASHBOARD_DEV_IMAGE "$DASHBOARD_DEV_IMAGE" >> "$GITHUB_ENV"
+
       - name: Checkout to the branch
         uses: actions/checkout@v2
 
@@ -41,13 +58,17 @@ jobs:
         id: meta
         uses: docker/metadata-action@9ec57ed1fcdbf14dcef7dfbe97b2010124a938b7
         with:
-          images: docker19diconium/remote-components
+          images: ${{ vars.DASHBOARD_DEV_IMAGE }}
 
       - name: 'Setup Database'
         working-directory: ./web/dashboard
+        env:
+          NEXT_AUTH_SECRET: ${{ secrets.NEXT_AUTH_SECRET }}
+          DRIZZLE_DATABASE_URL: ${{ secrets.DRIZZLE_DATABASE_URL }}
         run: |
-          echo "${{ secrets.NEXT_AUTH_SECRET }}" >> .env
-          echo "${{ secrets.DRIZZLE_DATABASE_URL }}" >> .env
+          printf '%s\n' "$NEXT_AUTH_SECRET" >> .env
+          printf '%s\n' "$DRIZZLE_DATABASE_URL" >> .env
+          unset NEXT_AUTH_SECRET DRIZZLE_DATABASE_URL
           corepack enable && corepack prepare pnpm@10.29.2 --activate
           pnpm i --frozen-lockfile
           pnpm --filter "@ethereal-nexus/dashboard" run db:migrate
@@ -55,16 +76,16 @@ jobs:
 
       - name: Build and push container image to registry
         run: |
-          docker build -t docker19diconium/remote-components:${{ github.sha }} -f web/dashboard/Dockerfile .
-          docker push docker19diconium/remote-components:${{ github.sha }}
+          docker build -t "${DASHBOARD_DEV_IMAGE}:${GITHUB_SHA}" -f web/dashboard/Dockerfile .
+          docker push "${DASHBOARD_DEV_IMAGE}:${GITHUB_SHA}"
 
       - name: Deploy to Azure Container Apps
         run: |
           az containerapp update \
-            --resource-group RG-Ethereal-Nexus \
-            --name demo-ethereal-nexus-vnet \
-            --container-name dashboard \
-            --image "docker19diconium/remote-components:${GITHUB_SHA}" \
+            --resource-group "$DASHBOARD_DEV_RESOURCE_GROUP" \
+            --name "$DASHBOARD_DEV_CONTAINER_APP" \
+            --container-name "$DASHBOARD_DEV_CONTAINER_NAME" \
+            --image "${DASHBOARD_DEV_IMAGE}:${GITHUB_SHA}" \
             --output none
 
 

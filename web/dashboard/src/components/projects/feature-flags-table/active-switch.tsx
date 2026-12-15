@@ -1,7 +1,7 @@
 import React from 'react';
 import { Switch } from '@/components/ui/switch';
 import { useForm } from 'react-hook-form';
-import { upsertFeatureFlag } from '@/data/projects/actions';
+import { upsertFeatureFlag } from '@/data/projects/client-actions';
 import { Form, FormControl, FormField, FormItem } from '@/components/ui/form';
 import { toast } from 'sonner';
 

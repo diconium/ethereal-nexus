@@ -15,7 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { Activity, Folder, LayoutGrid, Users, Zap } from 'lucide-react';
 import {getComponentsCount, getLatestVersions, LatestVersion} from "@/data/components/actions";
-import {getActiveDeployments, getRegisteredUsersCount, getUserProjectIds} from "@/data/users/actions";
+import {getActiveDeployments, getRegisteredUsersCount, getUserProjectIds} from "@/data/users/operations";
 import {getProjectsCount} from "@/data/projects/actions";
 import {Events, getEventsByLast} from "@/data/events/actions";
 

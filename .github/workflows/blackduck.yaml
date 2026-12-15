@@ -17,7 +17,7 @@ jobs:
       - name: Install Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .node-version
 
       - uses: pnpm/action-setup@v4
         name: Install pnpm
@@ -48,4 +48,3 @@ jobs:
           # upload the detect runs directory (timestamped run folders) and all contents including status.json
           path: ./.bridge/blackduck_sca_detect_execution/detect/runs/**
           retention-days: 7
-

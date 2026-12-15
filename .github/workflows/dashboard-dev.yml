@@ -58,20 +58,14 @@ jobs:
           docker build -t docker19diconium/remote-components:${{ github.sha }} -f web/dashboard/Dockerfile .
           docker push docker19diconium/remote-components:${{ github.sha }}
 
-      - name: Prepare deployment configuration
-        run: |
-          sed 's|IMAGE_TAG|${{ github.sha }}|g' container-app-template.yaml > deployment.yaml
-
       - name: Deploy to Azure Container Apps
-        uses: azure/container-apps-deploy-action@v2
-        with:
-          yamlConfigPath: deployment.yaml
-          containerAppName: demo-ethereal-nexus
-          resourceGroup: RG-Ethereal-Nexus
-          registryUrl: registry.hub.docker.com
-          targetPort: 3000 --registry-server registry.hub.docker.com
-          registryUsername: ${{ secrets.DOCKER_USERNAME }}
-          registryPassword: ${{ secrets.DOCKER_PASSWORD }}
+        run: |
+          az containerapp update \
+            --resource-group RG-Ethereal-Nexus \
+            --name demo-ethereal-nexus-vnet \
+            --container-name dashboard \
+            --image "docker19diconium/remote-components:${GITHUB_SHA}" \
+            --output none
 
 
 

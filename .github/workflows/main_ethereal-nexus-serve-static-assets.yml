@@ -14,7 +14,6 @@ on:
 
 env:
   AZURE_FUNCTIONAPP_PACKAGE_PATH: 'web/az-serve-static-assets-fn' # path to the Azure Function app
-  NODE_VERSION: '22.x' # set this to the node version to use (supports 8.x, 10.x, 12.x)
 
 jobs:
   build:
@@ -26,10 +25,10 @@ jobs:
       - name: 'Checkout ethereal-nexus-serve-static-assets repository'
         uses: actions/checkout@v4
 
-      - name: Setup Node ${{ env.NODE_VERSION }} Environment for ethereal-nexus-serve-static-assets
-        uses: actions/setup-node@v3
+      - name: Install Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .node-version
 
       - name: 'Resolve ethereal-nexus-serve-static-assets Dependencies Using Npm'
         shell: pwsh

@@ -68,7 +68,7 @@ export const publish = new Command()
       }).start();
       for (const folder of componentPaths) {
         spinner.text = `Taring ${folder}...\n`;
-        createTar(folder, excludeList);
+        await createTar(folder, excludeList);
         spinner.stopAndPersist({
           text: folder,
           symbol: chalk.green('✔')

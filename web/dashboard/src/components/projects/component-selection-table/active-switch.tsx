@@ -1,8 +1,7 @@
 import React from 'react';
 import { Switch } from '@/components/ui/switch';
-import { useSession } from 'next-auth/react';
 import { useForm } from 'react-hook-form';
-import { upsertComponentConfig } from '@/data/projects/actions';
+import { upsertComponentConfig } from '@/data/projects/client-actions';
 import { Form, FormControl, FormField, FormItem } from '@/components/ui/form';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -22,7 +21,6 @@ export function ActiveSwitch({
   active,
 }: ActiveSwitchProps) {
   const router = useRouter();
-  const { data: session } = useSession();
   const form = useForm({ defaultValues: { is_active: active } });
 
   const onSubmit = async (data) => {
@@ -33,7 +31,6 @@ export function ActiveSwitch({
         is_active: data.is_active,
       },
       projectId,
-      session?.user?.id,
       data.is_active
         ? 'project_component_activated'
         : 'project_component_deactivated',

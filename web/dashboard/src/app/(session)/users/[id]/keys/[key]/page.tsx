@@ -2,7 +2,7 @@ import { getProjects } from '@/data/projects/actions';
 import { notFound } from 'next/navigation';
 import { ApiKeyForm } from '@/components/user/api-key-table/api-key-form';
 import React from 'react';
-import { getApiKeyById } from '@/data/users/actions';
+import { getApiKeyById } from '@/data/users/operations';
 
 export default async function ApiKeyPage(props: any) {
   const { key } = await props.params;

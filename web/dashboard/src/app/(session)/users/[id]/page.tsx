@@ -1,7 +1,7 @@
 import { Separator } from '@/components/ui/separator';
 import { auth } from '@/auth';
 import { notFound } from 'next/navigation';
-import { getPublicUserById } from '@/data/users/actions';
+import { getPublicUserById } from '@/data/users/operations';
 import { ApiKeyList } from '@/components/user/api-key-table/api-key-list';
 import React from 'react';
 import ProfileForm from '@/components/user/profile-form';

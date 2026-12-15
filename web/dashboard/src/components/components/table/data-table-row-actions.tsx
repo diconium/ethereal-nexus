@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { deleteComponent } from '@/data/components/actions';
+import { deleteComponent } from '@/data/components/client-actions';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 

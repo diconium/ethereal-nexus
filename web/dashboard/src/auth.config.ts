@@ -9,8 +9,8 @@ import {
   getUserByEmail,
   getUserById,
   insertInvitedSsoUser,
-} from '@/data/users/actions';
-import { getMembersByUser } from '@/data/member/actions';
+} from '@/data/users/operations';
+import { getMembersByUser } from '@/data/member/operations';
 import { AuthError, NextAuthConfig, Profile } from 'next-auth';
 import { Permissions } from '@/data/users/permission-utils';
 import { DrizzleAdapter } from '@auth/drizzle-adapter';

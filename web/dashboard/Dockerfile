@@ -31,6 +31,10 @@ RUN pnpm --filter "@ethereal-nexus/dashboard" build
 FROM base AS runner
 WORKDIR /app
 
+# The app only needs node at runtime. Remove the npm bundled in the base image: its own
+# copies of tar, glob and minimatch are never used and get flagged by vulnerability scans.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+
 ENV NODE_ENV production
 # Uncomment the following line in case you want to disable telemetry during runtime.
 # ENV NEXT_TELEMETRY_DISABLED 1

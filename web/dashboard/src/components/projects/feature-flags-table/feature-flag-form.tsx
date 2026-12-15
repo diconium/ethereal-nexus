@@ -21,7 +21,7 @@ import {
   FeatureFlagInput,
   featureFlagInputSchema,
 } from '@/data/projects/dto';
-import { upsertFeatureFlag } from '@/data/projects/actions';
+import { upsertFeatureFlag } from '@/data/projects/client-actions';
 import { Component } from '@/data/components/dto';
 import { SelectPopover } from '@/components/ui/select-popover';
 

@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
-import { useSession } from 'next-auth/react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { Check, ChevronDownIcon } from 'lucide-react';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { componentVersionsSchema } from '@/data/components/dto';
 import { z } from 'zod';
-import { upsertComponentConfig } from '@/data/projects/actions';
+import { upsertComponentConfig } from '@/data/projects/client-actions';
 import { useRouter } from 'next/navigation';
 import {compare} from 'semver';
 
@@ -24,7 +23,6 @@ export function VersionPicker({version: selected, disabled, versions, environmen
   const router = useRouter();
 
   const [open, setOpen] = useState(false)
-  const { data: session } = useSession()
 
   function handler(versionId: string | null) {
     return async () => {
@@ -33,7 +31,7 @@ export function VersionPicker({version: selected, disabled, versions, environmen
         component_id: componentId,
         component_version: versionId,
         is_active: true
-      }, projectId, session?.user?.id,'project_component_version_updated');
+      }, projectId, 'project_component_version_updated');
       setOpen(false);
       router.refresh()
     };

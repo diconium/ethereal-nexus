@@ -19,7 +19,7 @@ import {
   CommandList,
 } from '@/components/ui/command';
 import { CheckIcon } from '@radix-ui/react-icons';
-import { upsertComponentConfig } from '@/data/projects/actions';
+import { upsertComponentConfig } from '@/data/projects/client-actions';
 import { useSession } from 'next-auth/react';
 import {
   Check,
@@ -81,7 +81,6 @@ export function ComponentsDialog({
               is_active: true,
             },
             project,
-            session?.user?.id,
             'project_component_added',
           ),
       ),

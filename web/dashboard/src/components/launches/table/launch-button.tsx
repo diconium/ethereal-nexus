@@ -14,7 +14,6 @@ import {
 import { toast } from 'sonner';
 import { Environment } from '@/data/projects/dto';
 import { launch } from '@/data/launches/actions';
-import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 
 export type LaunchButtonProps = {
@@ -23,15 +22,15 @@ export type LaunchButtonProps = {
 };
 
 export function LaunchButton({ from, to }: LaunchButtonProps) {
-  const { data: session } = useSession();
   const { replace } = useRouter();
 
   const [isLaunchDialogOpen, setIsLaunchDialogOpen] = useState(false);
 
   const handleLaunch = async () => {
-    const result = await launch(from.id, to.id, session?.user?.id);
+    const result = await launch(from.id, to.id);
     if (!result.success) {
       toast(`Launch from ${from.name} to ${to.name} could not be completed.`);
+      return;
     }
 
     toast(`Launch from ${from.name} to ${to.name} successful.`);

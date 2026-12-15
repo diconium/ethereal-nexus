@@ -1,41 +1,41 @@
-'use server';
-
+import { auth } from '@/auth';
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getToken } from 'next-auth/jwt';
 import process from 'node:process';
+import { parseCliCallback } from '../callback-url';
 
 export async function GET(req: NextRequest) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: 'Authentication failed' }, { status: 401 });
+  }
+
   const secret = process.env.AUTH_SECRET;
-  console.log('AUTH_SECRET:', secret);
   const token = await getToken({
     req,
     secret: secret,
     raw: true,
     secureCookie: process.env.NODE_ENV === 'production',
   });
-  const callbackUrl = (await cookies()).get('cli-callback')?.value;
+  const redirectUrl = parseCliCallback(
+    (await cookies()).get('cli-callback')?.value,
+  );
 
-  console.log('request:', req);
-  console.log('Callback URL:', callbackUrl);
-  console.log('token:', token);
-
-  if (!callbackUrl) {
+  if (!redirectUrl) {
     return NextResponse.json(
-      { error: 'Callback URL is missing' },
+      { error: 'A loopback callback URL is required' },
       { status: 400 },
     );
   }
 
   if (token) {
-    const redirectUrl = new URL(callbackUrl);
     redirectUrl.searchParams.set('token', token);
 
     // Delete the cli-callback cookie as it's no longer necessary
     const cookieStore = await cookies();
     cookieStore.delete('cli-callback');
 
-    console.log('Redirecting to:', redirectUrl);
     return NextResponse.redirect(redirectUrl);
   } else {
     // Not Signed in

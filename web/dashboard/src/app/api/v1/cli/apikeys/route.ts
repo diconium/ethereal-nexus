@@ -1,8 +1,6 @@
-'use server';
-
 import { auth } from '@/auth';
 import { NextRequest, NextResponse } from 'next/server';
-import { getApiKeys } from '@/data/users/actions';
+import { getApiKeys } from '@/data/users/operations';
 
 export async function GET(req: NextRequest) {
   const session = await auth();

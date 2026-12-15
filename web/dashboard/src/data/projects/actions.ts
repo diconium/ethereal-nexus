@@ -1,4 +1,4 @@
-'use server';
+import 'server-only';
 
 import { ActionResponse } from '@/data/action';
 import { z } from 'zod';
@@ -12,6 +12,7 @@ import {
   EnvironmentWithComponents,
   environmentWithComponentsSchema,
   FeatureFlagInput,
+  featureFlagInputSchema,
   type Project,
   ProjectComponent,
   ProjectComponentConfig,
@@ -45,7 +46,11 @@ import {
   projects,
   featureFlags, projects as projectsSchema,
 } from './schema';
-import { insertMembers, userIsMember } from '@/data/member/actions';
+import {
+  canWriteProject,
+  insertProjectOwner,
+  userIsMember,
+} from '@/data/member/operations';
 import {
   componentAssets,
   components,
@@ -702,18 +707,19 @@ export async function getEnvironmentComponentConfig(
   }
 }
 
-export async function deleteProject(
-  id: string,
-  userId: string | undefined | null,
-): ActionResponse<Project[]> {
-  if (!userId) {
-    return actionError('No user provided.');
+export async function deleteProject(id: string): ActionResponse<Project[]> {
+  const session = await auth();
+  if (
+    !session?.user?.id ||
+    (session.user.role !== 'admin' && session.permissions?.[id] !== 'manage')
+  ) {
+    return actionError('Forbidden.');
   }
 
   try {
     const deleted = await db
       .delete(projects)
-      .where(and(await userIsMember(userId), eq(projects.id, id)))
+      .where(eq(projects.id, id))
       .returning();
 
     const safe = z.array(projectSchema).safeParse(deleted);
@@ -838,11 +844,12 @@ export async function getProjectSettingsSummary(id: string): ActionResponse<{
 export async function upsertComponentConfig(
   componentConfig: ProjectComponentConfigInput,
   projectId: string,
-  userId: string | undefined | null,
   eventType: string,
 ): ActionResponse<ProjectComponentConfig> {
-  if (!userId) {
-    return actionError('No user provided.');
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!session || !userId || !canWriteProject(session, projectId)) {
+    return actionError('Forbidden.');
   }
 
   const safeInput =
@@ -855,6 +862,17 @@ export async function upsertComponentConfig(
   }
 
   try {
+    const environment = await db.query.environments.findFirst({
+      columns: { id: true },
+      where: and(
+        eq(environments.id, safeInput.data.environment_id),
+        eq(environments.project_id, projectId),
+      ),
+    });
+    if (!environment) {
+      return actionError('Environment does not belong to this project.');
+    }
+
     const insert = await db
       .insert(projectComponentConfig)
       .values(safeInput.data)
@@ -953,6 +971,9 @@ export async function upsertProject(
     return actionZodError('Failed to parse project´s input', safeProject.error);
   }
   const isUpdate = !!safeProject.data.id;
+  if (safeProject.data.id && !canWriteProject(session, safeProject.data.id)) {
+    return actionError('Forbidden.');
+  }
 
   try {
     const insert = await db
@@ -980,19 +1001,15 @@ export async function upsertProject(
     });
 
     if (!isUpdate) {
-      const insertMember = await insertMembers([
-        {
-          user_id: session.user.id,
-          resource: result.data.id,
-          role: 'owner',
-          permissions: 'write',
-        },
-      ]);
+      const insertMember = await insertProjectOwner(
+        result.data.id,
+        session.user.id,
+      );
       if (!insertMember.success) {
         return actionError('Failed to create owner.');
       }
 
-      const environment = await upsertEnvironment({
+      const environment = await saveEnvironment({
         name: 'main',
         description: `Default environment for the project ${result.data.name}`,
         project_id: result.data.id,
@@ -1024,16 +1041,27 @@ export async function upsertEnvironment(
     return actionZodError('Failed to parse environment input', safeInput.error);
   }
 
+  if (!canWriteProject(session, safeInput.data.project_id)) {
+    return actionError('Forbidden.');
+  }
+
+  return saveEnvironment(safeInput.data);
+}
+
+async function saveEnvironment(
+  environment: EnvironmentInput,
+): ActionResponse<Environment> {
   try {
     const insert = await db
       .insert(environments)
-      .values(safeInput.data)
+      .values(environment)
       .onConflictDoUpdate({
         target: [environments.id],
         set: {
-          secure: safeInput.data.secure,
-          description: safeInput.data.description,
+          secure: environment.secure,
+          description: environment.description,
         },
+        setWhere: eq(environments.project_id, environment.project_id),
       })
       .returning();
 
@@ -1064,29 +1092,35 @@ export async function deleteComponentConfig(
   if (!session?.user?.id) {
     return actionError('No user provided.');
   }
-  const role = session.user.role;
+  if (!canWriteProject(session, projectId)) {
+    return actionError('Forbidden.');
+  }
 
   try {
     const deleted = await db
       .delete(projectComponentConfig)
       .where(
-        eq(projectComponentConfig.id, id),
-        exists(
-          db
-            .select()
-            .from(environments)
-            .where(
-              and(
-                eq(environments.id, projectComponentConfig.environment_id),
-                eq(environments.project_id, projectId),
-                role !== 'admin'
-                  ? await userIsMember(session.user.id, environments.project_id)
-                  : undefined,
+        and(
+          eq(projectComponentConfig.id, id),
+          eq(projectComponentConfig.component_id, componentId),
+          exists(
+            db
+              .select()
+              .from(environments)
+              .where(
+                and(
+                  eq(environments.id, projectComponentConfig.environment_id),
+                  eq(environments.project_id, projectId),
+                ),
               ),
-            ),
+          ),
         ),
       )
       .returning();
+
+    if (!deleted.length) {
+      return actionError('Component configuration not found.');
+    }
 
     const safe = z.array(projectComponentConfigSchema).safeParse(deleted);
     if (!safe.success) {
@@ -1137,11 +1171,20 @@ export async function deleteEnvironment(
         and(
           eq(environments.id, id),
           role !== 'admin'
-            ? await userIsMember(session.user.id, environments.project_id)
+            ? inArray(
+                environments.project_id,
+                Object.keys(session.permissions ?? {}).filter((projectId) =>
+                  canWriteProject(session, projectId),
+                ),
+              )
             : undefined,
         ),
       )
       .returning();
+
+    if (!deleted.length) {
+      return actionError('Environment not found or forbidden.');
+    }
 
     const safe = z.array(environmentsSchema).safeParse(deleted);
     if (!safe.success) {
@@ -1191,40 +1234,52 @@ export async function getFeatureFlagsByEnvAndProject(
 }
 
 export async function upsertFeatureFlag(input: FeatureFlagInput) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return actionError('Forbidden.');
+  }
+  const parsed = featureFlagInputSchema
+    .extend({ component_id: featureFlagInputSchema.shape.component_id.nullable() })
+    .safeParse(input);
+  if (!parsed.success) {
+    return actionZodError('Failed to parse feature flag input.', parsed.error);
+  }
+  const { id, ...flag } = parsed.data;
+  if (!canWriteProject(session, flag.project_id)) {
+    return actionError('Forbidden.');
+  }
+
   try {
-    let result;
-    if (input.id) {
-      // Update existing feature flag
-      result = await db
-        .update(featureFlags)
-        .set({
-          flag_name: input.flag_name,
-          description: input.description,
-          enabled: input.enabled,
-          project_id: input.project_id,
-          environment_id: input.environment_id,
-          component_id: input.component_id,
-        })
-        .where(eq(featureFlags.id, input.id))
-        .returning();
-    } else {
-      // Create new feature flag
-      result = await db
-        .insert(featureFlags)
-        .values({
-          flag_name: input.flag_name,
-          description: input.description,
-          enabled: input.enabled,
-          project_id: input.project_id,
-          environment_id: input.environment_id,
-          component_id: input.component_id,
-        })
-        .returning();
+    const environment = await db.query.environments.findFirst({
+      columns: { id: true },
+      where: and(
+        eq(environments.id, flag.environment_id),
+        eq(environments.project_id, flag.project_id),
+      ),
+    });
+    if (!environment) {
+      return actionError('Environment does not belong to this project.');
     }
-    return { success: true, data: result[0] };
+
+    const [result] = id
+      ? await db
+          .update(featureFlags)
+          .set(flag)
+          .where(
+            and(
+              eq(featureFlags.id, id),
+              eq(featureFlags.project_id, flag.project_id),
+              eq(featureFlags.environment_id, flag.environment_id),
+            ),
+          )
+          .returning()
+      : await db.insert(featureFlags).values(flag).returning();
+    return result
+      ? actionSuccess(result)
+      : actionError('Feature flag not found.');
   } catch (error) {
     console.error(error);
-    return { success: false, error };
+    return actionError('Failed to save feature flag.');
   }
 }
 

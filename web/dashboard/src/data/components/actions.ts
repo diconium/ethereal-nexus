@@ -1,4 +1,4 @@
-'use server';
+import 'server-only';
 
 import { ActionResponse, Result } from '@/data/action';
 import { z } from 'zod';
@@ -33,7 +33,7 @@ import { projectWithOwners, ProjectWithOwners } from '@/data/projects/dto';
 import { members } from '@/data/member/schema';
 import { users } from '@/data/users/schema';
 import { logEvent } from '@/lib/events/event-middleware';
-import { userIsMember } from '@/data/member/actions';
+import { userIsMember } from '@/data/member/operations';
 import { EtherealStorage } from '@/storage/ethereal-storage';
 import { auth } from '@/auth';
 import {notFound} from "next/navigation";
@@ -542,13 +542,18 @@ export async function getComponentAssets(
 }
 
 export async function deleteComponent(id: string): ActionResponse<Component> {
+  const session = await auth();
+  if (!session?.user?.id || session.user.role !== 'admin') {
+    return actionError('Forbidden.');
+  }
+
   try {
     const del = await db
       .delete(components)
       .where(eq(components.id, id))
       .returning();
 
-    const safe = componentsSchema.safeParse(del);
+    const safe = componentsSchema.safeParse(del[0]);
     if (!safe.success) {
       return actionZodError(
         "There's an issue with the components records.",

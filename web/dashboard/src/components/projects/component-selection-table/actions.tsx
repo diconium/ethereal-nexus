@@ -18,7 +18,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { deleteComponentConfig } from '@/data/projects/actions';
+import { deleteComponentConfig } from '@/data/projects/client-actions';
 import { useSession } from 'next-auth/react';
 
 export function ProjectsComponentsRowActions({ table, row }) {

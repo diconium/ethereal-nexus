@@ -1,4 +1,4 @@
-import { getApiKeyByKey, getServiceUser } from '@/data/users/actions';
+import { getApiKeyByKey, getServiceUser } from '@/data/users/operations';
 import { NextRequest } from 'next/server';
 import { headers } from 'next/headers';
 import { decodeJwt } from 'jose';

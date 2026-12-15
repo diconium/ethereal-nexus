@@ -1,9 +1,9 @@
 import { DataTable } from '@/components/ui/data-table/data-table';
 import { columns } from '@/components/projects/members-table/columns';
-import { getMembersByResourceId } from '@/data/member/actions';
+import { getMembersByResourceId } from '@/data/member/operations';
 import React from 'react';
 import { MemberDialog } from './member-dialog';
-import { getUsers } from '@/data/users/actions';
+import { getUsers } from '@/data/users/operations';
 
 export async function ProjectMemberList({id}: {id: string}) {
   const members = await getMembersByResourceId(id)

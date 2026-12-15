@@ -1,6 +1,8 @@
 'use server';
 
 import { ActionError, ActionResponse } from '@/data/action';
+import { auth } from '@/auth';
+import { canWriteProject } from '@/data/member/operations';
 import { actionError, actionSuccess } from '@/data/utils';
 import {
   getEnvironmentsById,
@@ -86,19 +88,29 @@ async function merge(
 export async function launch(
   fromId: string,
   toId: string,
-  userId?: string,
 ): ActionResponse<{ errors: ActionError[] }> {
-  if (!userId) {
+  const session = await auth();
+  if (!session?.user?.id) {
     return actionError('No user provided.');
   }
   const errors: ActionError[] = [];
 
   try {
-    const from = await getEnvironmentsById(fromId, userId);
-    const to = await getEnvironmentsById(toId, userId);
+    const from = await getEnvironmentsById(fromId, session.user.id);
+    const to = await getEnvironmentsById(toId, session.user.id);
 
     if (!from.success || !to.success) {
       return actionError('Failed to fetch environments to compare.');
+    }
+    const sourceProjectId = from.data.project_id;
+    if (
+      !canWriteProject(session, sourceProjectId) &&
+      session.permissions?.[sourceProjectId] !== 'read'
+    ) {
+      return actionError('Forbidden.');
+    }
+    if (!canWriteProject(session, to.data.project_id)) {
+      return actionError('Forbidden.');
     }
 
     const fromComponents = from.data.components;
@@ -108,7 +120,6 @@ export async function launch(
       const upsert = await upsertComponentConfig(
         config,
         to.data.project_id,
-        userId,
         config.event,
       );
 

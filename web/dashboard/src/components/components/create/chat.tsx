@@ -15,7 +15,7 @@ import {
   getWebContainerInstance,
 } from '@/lib/web-container';
 import { useChat } from '@ai-sdk/react';
-import { upsertNewComponent } from '@/data/components/actions';
+import { upsertNewComponent } from '@/data/components/client-actions';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { TextArea } from '@/components/ui/text-area';

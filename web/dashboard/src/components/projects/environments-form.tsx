@@ -21,7 +21,7 @@ import {
   EnvironmentInput,
   environmentInputSchema,
 } from '@/data/projects/dto';
-import { upsertEnvironment } from '@/data/projects/actions';
+import { upsertEnvironment } from '@/data/projects/client-actions';
 import { Switch } from '@/components/ui/switch';
 
 type ProjectsFormProps = {

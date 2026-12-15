@@ -1,6 +1,6 @@
 import React from 'react';
 import { columns } from '@/components/user/table/columns';
-import { getUsers } from '@/data/users/actions';
+import { getUsers } from '@/data/users/operations';
 import { DataTable } from '@/components/ui/data-table/data-table';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';

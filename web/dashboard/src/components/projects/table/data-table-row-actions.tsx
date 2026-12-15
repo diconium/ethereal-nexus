@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import Link from 'next/link';
-import { deleteProject } from '@/data/projects/actions';
+import { deleteProject } from '@/data/projects/client-actions';
 import { useSession } from 'next-auth/react';
 
 export function ProjectsDataTableRowActions({ row }) {
@@ -38,7 +38,7 @@ export function ProjectsDataTableRowActions({ row }) {
   const handleDeleteOk = async () => {
     setDeleteDialogOpen(false);
     if (project) {
-      const deleted = await deleteProject(project.id, session?.user?.id);
+      const deleted = await deleteProject(project.id);
 
       if (deleted.success) {
         toast(`Project ${project.name} was deleted successfully`);

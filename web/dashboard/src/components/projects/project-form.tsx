@@ -18,7 +18,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import React from 'react';
 import { toast } from 'sonner';
 import { ProjectInput, projectInputSchema } from '@/data/projects/dto';
-import { upsertProject } from '@/data/projects/actions';
+import { upsertProject } from '@/data/projects/client-actions';
 import { useSession } from 'next-auth/react';
 
 type ProjectsFormProps = {

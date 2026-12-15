@@ -1,7 +1,7 @@
 import React from 'react';
 import { Switch } from '@/components/ui/switch';
 import { useForm } from 'react-hook-form';
-import { upsertEnvironment } from '@/data/projects/actions';
+import { upsertEnvironment } from '@/data/projects/client-actions';
 import { Form, FormControl, FormField, FormItem } from '@/components/ui/form';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
